@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MedScribe AI — Live Medical Transcription</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v20M2 12h20"/>
+          <rect x="4" y="4" width="16" height="16" rx="3"/>
+        </svg>
+      </div>
+      <div>
+        <h1>MedScribe AI</h1>
+        <p>Live consultation transcription &amp; clinical summary</p>
+      </div>
+    </div>
+    <span id="connStatus" class="pill">Idle</span>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: Live transcription -->
+    <section class="panel left-panel">
+      <div class="panel-head">
+        <h2>
+          <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          Live Medical Transcription
+        </h2>
+        <div class="stats">
+          <span><strong id="statWords">0</strong> words</span>
+          <span><strong id="statChunks">0</strong> segments</span>
+        </div>
+      </div>
+
+      <div class="mic-row">
+        <div class="mic-meter">
+          <span id="micDot" class="mic-dot" title="Mic status"></span>
+          <div class="level-track"><div id="levelBar" class="level-bar"></div></div>
+        </div>
+        <div class="btn-row">
+          <button id="btnStart" class="btn primary" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            Start Mic
+          </button>
+          <button id="btnStop" class="btn" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+            Stop
+          </button>
+          <button id="btnClear" class="btn ghost" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            Clear
+          </button>
+          <button id="btnSave" class="btn ghost" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Save Recording
+          </button>
+        </div>
+      </div>
+
+      
+      <div class="lang-row">
+        <label class="lang-field">
+          <span>Consultation Language</span>
+          <select id="selConsultLang">
+            <option value="auto" selected>Auto-detect</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="mr">Marathi</option>
+            <option value="gu">Gujarati</option>
+            <option value="bn">Bengali</option>
+            <option value="ta">Tamil</option>
+            <option value="te">Telugu</option>
+            <option value="kn">Kannada</option>
+            <option value="ml">Malayalam</option>
+            <option value="pa">Punjabi</option>
+            <option value="ur">Urdu</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="ar">Arabic</option>
+            <option value="zh">Mandarin</option>
+          </select>
+        </label>
+        <label class="lang-field">
+          <span>Summary Language</span>
+          <select id="selSummaryLang">
+            <option value="en" selected>English</option>
+            <option value="hi">Hindi</option>
+            <option value="mr">Marathi</option>
+            <option value="gu">Gujarati</option>
+            <option value="bn">Bengali</option>
+            <option value="ta">Tamil</option>
+            <option value="te">Telugu</option>
+            <option value="kn">Kannada</option>
+            <option value="ml">Malayalam</option>
+            <option value="pa">Punjabi</option>
+            <option value="ur">Urdu</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="ar">Arabic</option>
+            <option value="zh">Mandarin</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="statusHint" class="hint">Click Start Mic, allow microphone access, then speak naturally.</p>
+      <div id="transcriptBox" class="transcript-box" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Editable transcript" aria-live="polite"></div>
+
+      
+
+      <div class="panel-foot actions-stack">
+        <div class="btn-row wide-row">
+          <button id="btnCleanup" class="btn ghost" type="button" disabled title="Fix obvious ASR errors">
+            Clean Transcript
+          </button>
+          <button id="btnLabel" class="btn ghost" type="button" disabled title="Mark Doctor vs Patient turns">
+            Label Speakers
+          </button>
+        </div>
+        <button id="btnProcess" class="btn primary wide" type="button" disabled>
+          Process Transcript with AI
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT: AI Medical Summary — stacked sections -->
+    <section class="panel right-panel">
+      <div class="panel-head">
+        <h2>
+          <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          AI Medical Summary
+        </h2>
+        <button id="btnClearSummary" class="btn ghost sm" type="button" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          Clear
+        </button>
+      </div>
+
+      <div class="patient-bar">
+        <div class="patient-field">
+          <label>Patient Name</label>
+          <div id="pName" class="value">—</div>
+        </div>
+        <div class="patient-field">
+          <label>Age</label>
+          <div id="pAge" class="value">—</div>
+        </div>
+        <div class="patient-field">
+          <label>Gender</label>
+          <div id="pSex" class="value">—</div>
+        </div>
+        <div class="patient-field">
+          <label>Identifier</label>
+          <div id="pId" class="value">—</div>
+        </div>
+      </div>
+
+      <div class="summary-stack">
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Clinical Summary
+          </h3>
+          <div id="sSummary" class="section-body empty-note" contenteditable="false">Run “Process Transcript with AI” after recording.</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Chief Complaints
+          </h3>
+          <div id="sChief" class="section-body empty-note">Not captured yet</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+            Symptoms
+          </h3>
+          <div id="sSymptoms" class="section-body empty-note">No symptoms extracted yet</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            Clinical Impression
+          </h3>
+          <div id="sAssessment" class="section-body empty-note">No clinical impression recorded</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5 3.5 13.5a5 5 0 1 1 7-7l7 7a5 5 0 1 1-7 7z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>
+            Medications
+          </h3>
+          <div id="sMeds" class="section-body empty-note">Not captured yet</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4H9z"/><path d="M10 7v14M14 7v14"/><path d="M6 11h12"/></svg>
+            Examinations &amp; Tests
+          </h3>
+          <div id="sObs" class="section-body empty-note">Not captured yet</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Allergies
+          </h3>
+          <div id="sAllergies" class="section-body empty-note">Not captured yet</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Past Medical History
+          </h3>
+          <div id="sPMH" class="section-body empty-note">Not captured yet</div>
+        </article>
+
+        <article class="section-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            History &amp; Follow-up
+          </h3>
+          <div id="sHistoryFollowup" class="section-body empty-note">Not captured yet</div>
+        </article>
+      </div>
+
+            <div class="panel-foot actions-stack">
+        <div class="btn-row wide-row">
+          <button id="btnExportPdf" class="btn ghost" type="button" disabled>Export PDF</button>
+          <button id="btnExportJson" class="btn ghost" type="button" disabled>Export EMR JSON</button>
+        </div>
+        <button id="btnCopy" class="btn primary wide" type="button" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy to Prescription
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
