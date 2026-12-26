@@ -1,8 +1,8 @@
 # MedScribe AI
 
-Live medical consultation transcription and structured clinical summary.
+Transcribes a medical consultation live and turns it into a structured clinical summary.
 
-Built for the AI assignment requirements:
+What it does:
 
 1. Capture live microphone audio  
 2. Voice Activity Detection (VAD) so silence is not sent to ASR  
@@ -19,14 +19,15 @@ Frontend is served by the FastAPI backend (single origin, simple to run).
 ## Project layout
 
 ```text
-medscribe-assignment/
+trrev/
 ├── backend/
 │   ├── main.py          # WebSocket + summarize API
 │   ├── vad.py           # energy-based VAD
 │   ├── audio_utils.py   # PCM → WAV
+│   ├── order_buffer.py  # keeps transcript segments in order
 │   ├── schema.py        # LLM prompt + summary shape
-│   ├── requirements.txt
-│   └── .env.example
+│   ├── tests/           # VAD and ordering tests
+│   └── requirements.txt
 ├── frontend/
 │   ├── index.html
 │   ├── style.css
@@ -40,15 +41,14 @@ medscribe-assignment/
 ## Setup (Windows)
 
 ```bash
-cd medscribe-assignment\backend
+git clone https://github.com/roshanraundal15/trrev.git
+cd trrev\backend
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-
-copy .env.example .env
 ```
 
-Edit `.env` and set:
+Create a file named `.env` in `backend` with:
 
 ```text
 GROQ_API_KEY=your_key_here
@@ -61,7 +61,7 @@ Get a free key: https://console.groq.com/keys
 ## Run
 
 ```bash
-cd medscribe-assignment\backend
+cd trrev\backend
 venv\Scripts\activate
 python -m uvicorn main:app --reload --port 8000
 ```
@@ -86,7 +86,7 @@ http://localhost:8000
 
 ---
 
-## Assignment field coverage
+## Clinical fields
 
 | Field | UI / JSON |
 |---|---|
@@ -124,9 +124,18 @@ Browser mic
 - **Start Mic / Stop / Clear / Save Recording** on the transcript panel  
 - **Save Recording** downloads a 16 kHz mono WAV of the session  
 - **Copy to Prescription** copies every clinical field group  
-- Summary sections stack vertically to match the assignment mockup  
+
+## Tests
+
+```bash
+cd backend
+pip install pytest
+python -m pytest -q
+```
+
+5 tests cover voice activity detection and transcript order.
 
 ## Notes
 
-- Demo / assignment use only. Output is a draft and needs clinician review.  
+- For demonstration only. Output is a draft and needs clinician review.  
 - Assessment fields only include diagnoses **stated by the clinician** — the model is instructed not to invent them.  
